@@ -265,6 +265,64 @@ ElfHosted instance) adds what a public instance can't offer.
 
 The [documentation](https://aiostreams.org) covers every option, environment variable and guide.
 
+### Nix / NixOS
+
+This fork includes a Nix flake (`flake.nix`) with a `services.aiostreams` NixOS module.
+
+Add it to your flake inputs:
+
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    aiostreams.url = "github:<your-user>/AIOStreams";
+  };
+}
+```
+
+Import the module and configure the service (using `secretFiles` with `sops-nix` / `agenix` so secrets stay `root:root` `0400` and never enter `/nix/store`):
+
+```nix
+{ config, inputs, ... }:
+{
+  imports = [ inputs.aiostreams.nixosModules.default ];
+
+  services.aiostreams = {
+    enable = true;
+    port = 3000;
+    baseUrl = "https://aiostreams.example.com";
+
+    # Secrets loaded via systemd LoadCredential (works directly with sops-nix)
+    secretFiles = {
+      SECRET_KEY = config.sops.secrets.aiostreams_secret_key.path;
+      AIOSTREAMS_AUTH = config.sops.secrets.aiostreams_auth.path;
+    };
+
+    # Optional runtime helpers (none are strictly required)
+    helpers = {
+      engine = false;      # Built-in Usenet/torrent engine (Rust)
+      impersonate = false; # TLS/HTTP2 fingerprint impersonation (Go)
+      ffprobe = true;      # Media track/codec probing
+      mimalloc = true;     # LD_PRELOAD memory allocator optimization
+    };
+
+    # Optional: spin up a local Redis instance
+    # redis.createLocally = true;
+
+    # Any non-secret environment variables
+    settings = {
+      LOG_LEVEL = "info";
+    };
+  };
+}
+```
+
+You can also run it directly from the flake:
+
+```bash
+nix run .#aiostreams
+```
+
 ---
 
 ## ❤️ Support the project
