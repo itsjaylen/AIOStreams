@@ -275,6 +275,7 @@ Add it to your flake inputs:
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    # Track `main` for nightly builds, or pin a tag like `/v2.38.1` for stable:
     aiostreams.url = "github:<your-user>/AIOStreams";
   };
 }
@@ -291,6 +292,7 @@ Import the module and configure the service (using `secretFiles` with `sops-nix`
     enable = true;
     port = 3000;
     baseUrl = "https://aiostreams.example.com";
+    channel = "nightly"; # "stable" or "nightly" (sets resources/metadata.json for the dashboard)
 
     # Secrets loaded via systemd LoadCredential (works directly with sops-nix)
     secretFiles = {

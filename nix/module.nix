@@ -45,6 +45,7 @@ in
     package = lib.mkOption {
       type = lib.types.package;
       default = self.packages.${pkgs.stdenv.hostPlatform.system}.aiostreams.override {
+        channel = cfg.channel;
         withEngine = cfg.helpers.engine;
         withImpersonate = cfg.helpers.impersonate;
         withFfprobe = cfg.helpers.ffprobe;
@@ -52,6 +53,19 @@ in
       };
       defaultText = lib.literalExpression "inputs.aiostreams.packages.\${pkgs.stdenv.hostPlatform.system}.aiostreams";
       description = "The AIOStreams package to use.";
+    };
+
+    channel = lib.mkOption {
+      type = lib.types.enum [
+        "stable"
+        "nightly"
+      ];
+      default = "stable";
+      description = ''
+        Release channel written to `resources/metadata.json` for dashboard version and
+        update reporting. The actual code version is selected by your flake input ref
+        (e.g. `main` for nightly vs a `vX.Y.Z` tag for stable).
+      '';
     };
 
     helpers = {

@@ -10,10 +10,14 @@
   node-gyp,
   vips,
   makeWrapper,
+  writeText,
   mimalloc,
   ffmpeg-headless,
   impersonate,
   aiostreams-engine,
+  channel ? "stable",
+  rev ? "unknown",
+  lastModifiedDate ? null,
   withMimalloc ? stdenv.hostPlatform.isLinux,
   withFfprobe ? true,
   withImpersonate ? true,
@@ -23,6 +27,23 @@
 let
   packageJson = lib.importJSON ../package.json;
   fs = lib.fileset;
+
+  isoDate =
+    if lastModifiedDate != null && builtins.stringLength lastModifiedDate == 14 then
+      "${builtins.substring 0 4 lastModifiedDate}-${builtins.substring 4 2 lastModifiedDate}-${builtins.substring 6 2 lastModifiedDate}T${builtins.substring 8 2 lastModifiedDate}:${builtins.substring 10 2 lastModifiedDate}:${builtins.substring 12 2 lastModifiedDate}Z"
+    else
+      "1970-01-01T00:00:00Z";
+
+  metadataFile = writeText "metadata.json" (
+    builtins.toJSON {
+      inherit (packageJson) version description;
+      tag = if channel == "nightly" then "${packageJson.version}-nightly" else "v${packageJson.version}";
+      inherit channel;
+      commitHash = rev;
+      buildTime = isoDate;
+      commitTime = isoDate;
+    }
+  );
 
   src = fs.toSource {
     root = ../.;
@@ -121,6 +142,7 @@ stdenv.mkDerivation (finalAttrs: {
     fi
 
     cp -r resources scripts "$appDir/"
+    cp ${metadataFile} "$appDir/resources/metadata.json"
 
     cp -a node_modules "$appDir/"
     cp -a packages/core/node_modules "$appDir/packages/core/"

@@ -30,6 +30,8 @@
           aiostreams = pkgs.callPackage ./nix/package.nix {
             nodejs = pkgs.nodejs_24;
             pnpm = pkgs.pnpm_11 or pkgs.pnpm;
+            rev = self.shortRev or self.dirtyShortRev or "unknown";
+            lastModifiedDate = self.lastModifiedDate or null;
             inherit impersonate aiostreams-engine;
           };
         in
