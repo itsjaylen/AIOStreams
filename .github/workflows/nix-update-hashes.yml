@@ -1,0 +1,53 @@
+name: Update Nix Hashes
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'pnpm-lock.yaml'
+      - 'Dockerfile'
+      - 'nix/**'
+      - 'flake.nix'
+      - 'flake.lock'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nix-update-hashes-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update-hashes:
+    if: github.repository == 'itsjaylen/AIOStreams' && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Update Nix hashes
+        run: ./nix/update-hashes.sh
+
+      - name: Verify package builds
+        run: |
+          if ! git diff --quiet nix/; then
+            nix build .#aiostreams --no-link
+          fi
+
+      - name: Commit and push updated hashes
+        run: |
+          if git diff --quiet nix/; then
+            echo "All Nix hashes are already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add nix/
+          git commit -m "chore(nix): update hashes [skip ci]"
+          git push
