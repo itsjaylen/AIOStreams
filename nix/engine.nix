@@ -8,16 +8,16 @@
 
 rustPlatform.buildRustPackage rec {
   pname = "aiostreams-engine";
-  version = "1.2.7";
+  version = "1.2.8";
 
   src = fetchFromGitHub {
     owner = "AIOStreams";
     repo = "engine";
     tag = "v${version}";
-    hash = "sha256-GBCtp96n4SKlxxDnWEtdC9OjzQC8cCR1Zy5W7sY1zVQ=";
+    hash = "sha256-K8nkjuQT3WThht5o5FmYHpjuTGoFrjrCSWDq723aDHM=";
   };
 
-  cargoHash = "sha256-plS7J59O4EA6/Fe20vHzwm8cyP/qnVgG7OHP4diAJpU=";
+  cargoHash = "sha256-DkfGLxjKaYlgZhbyPJFalH8GoUuSTbt7ZXzDsCxnjPw=";
 
   cargoBuildFlags = [
     "-p"
