@@ -6,16 +6,16 @@
 
 buildGoModule rec {
   pname = "impersonate";
-  version = "0.1.2";
+  version = "0.1.3";
 
   src = fetchFromGitHub {
     owner = "AIOStreams";
     repo = "impersonate";
     tag = "v${version}";
-    hash = "sha256-60kBNqejLy1GTHEUTURj3/nipTRDKYxO8k+7KY+AvoY=";
+    hash = "sha256-WnNJdrYQYoOb3xZFlzK0qsF2y7NWO4nSg2ddAAhoLCY=";
   };
 
-  vendorHash = "sha256-gZOjnZiSH5s3A1fxmfMHOp9tdcPxstsotVq4IBWi4Lk=";
+  vendorHash = "sha256-Yo+ORV0MOm1YInWZTdmMWTcu5qxl1IrweJnxKyTSF2U=";
 
   subPackages = [ "cmd/impersonate" ];
 
