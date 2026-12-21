@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'pnpm-lock.yaml'
+      - 'packages/desktop/Cargo.lock'
       - 'Dockerfile'
       - 'nix/**'
       - 'flake.nix'
@@ -36,8 +37,11 @@ jobs:
 
       - name: Verify package builds
         run: |
-          if ! git diff --quiet nix/; then
+          if ! git diff --quiet nix/package.nix nix/engine.nix nix/impersonate.nix; then
             nix build .#aiostreams --no-link
+          fi
+          if ! git diff --quiet nix/desktop.nix nix/package.nix; then
+            nix build .#aiostreams-desktop --no-link
           fi
 
       - name: Commit and push updated hashes

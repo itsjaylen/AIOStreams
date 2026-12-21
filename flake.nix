@@ -34,9 +34,20 @@
             lastModifiedDate = self.lastModifiedDate or null;
             inherit impersonate aiostreams-engine;
           };
+          aiostreams-desktop = pkgs.callPackage ./nix/desktop.nix {
+            nodejs = pkgs.nodejs_24;
+            pnpm = pkgs.pnpm_11 or pkgs.pnpm;
+            pnpmDeps = aiostreams.pnpmDeps;
+            rev = self.shortRev or self.dirtyShortRev or "unknown";
+          };
         in
         {
-          inherit impersonate aiostreams-engine aiostreams;
+          inherit
+            impersonate
+            aiostreams-engine
+            aiostreams
+            aiostreams-desktop
+            ;
           default = aiostreams;
         };
     in
@@ -48,6 +59,7 @@
           impersonate
           aiostreams-engine
           aiostreams
+          aiostreams-desktop
           ;
       };
 

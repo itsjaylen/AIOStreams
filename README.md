@@ -319,11 +319,14 @@ Import the module and configure the service (using `secretFiles` with `sops-nix`
 }
 ```
 
-You can also run it directly from the flake:
+You can also run the server or desktop app directly from the flake:
 
 ```bash
 nix run .#aiostreams
+nix run .#aiostreams-desktop
 ```
+
+To install the desktop app on NixOS or via Home Manager, add `inputs.aiostreams.packages.${pkgs.stdenv.hostPlatform.system}.aiostreams-desktop` (or `pkgs.aiostreams-desktop` with `inputs.aiostreams.overlays.default`) to `environment.systemPackages` or `home.packages`.
 
 ---
 

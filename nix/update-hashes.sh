@@ -82,6 +82,9 @@ sync_version_from_dockerfile() {
 echo "==> Checking pnpmDeps hash (nix/package.nix)"
 update_fod_hash "nix/package.nix" "hash" "aiostreams.pnpmDeps"
 
+echo "==> Checking desktop cargoHash (nix/desktop.nix)"
+update_fod_hash "nix/desktop.nix" "cargoHash" "aiostreams-desktop.cargoDeps"
+
 if sync_version_from_dockerfile "ENGINE_VERSION" "nix/engine.nix" || [[ "$FORCE_ALL" == "true" ]]; then
   echo "==> Updating aiostreams-engine hashes (nix/engine.nix)"
   update_fod_hash "nix/engine.nix" "hash" "aiostreams-engine.src"
