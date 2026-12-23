@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'patches/**'
       - 'packages/desktop/Cargo.lock'
       - 'Dockerfile'
       - 'nix/**'
@@ -32,17 +34,28 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@main
 
-      - name: Update Nix hashes
-        run: ./nix/update-hashes.sh
+      - name: Magic Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@main
 
-      - name: Verify package builds
+      - name: Update Nix hashes
+        id: update
         run: |
+          if [[ "${{ github.event_name }}" == "push" && -n "${{ github.event.before }}" ]]; then
+            ./nix/update-hashes.sh --since "${{ github.event.before }}"
+          else
+            ./nix/update-hashes.sh
+          fi
+
+          changed_aiostreams=false
+          changed_desktop=false
           if ! git diff --quiet nix/package.nix nix/engine.nix nix/impersonate.nix; then
-            nix build .#aiostreams --no-link
+            changed_aiostreams=true
           fi
           if ! git diff --quiet nix/desktop.nix nix/package.nix; then
-            nix build .#aiostreams-desktop --no-link
+            changed_desktop=true
           fi
+          echo "aiostreams=${changed_aiostreams}" >> "$GITHUB_OUTPUT"
+          echo "desktop=${changed_desktop}" >> "$GITHUB_OUTPUT"
 
       - name: Commit and push updated hashes
         run: |
@@ -55,3 +68,12 @@ jobs:
           git add nix/
           git commit -m "chore(nix): update hashes [skip ci]"
           git push
+
+      - name: Verify package builds
+        run: |
+          if [[ "${{ steps.update.outputs.aiostreams }}" == "true" ]]; then
+            nix build .#aiostreams --no-link
+          fi
+          if [[ "${{ steps.update.outputs.desktop }}" == "true" ]]; then
+            nix build .#aiostreams-desktop --no-link
+          fi

@@ -5,9 +5,52 @@ cd "$(git rev-parse --show-toplevel)"
 
 FAKE_HASH="sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 FORCE_ALL=false
-if [[ "${1:-}" == "--all" ]]; then
-  FORCE_ALL=true
+SINCE_REF=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --all)
+      FORCE_ALL=true
+      shift
+      ;;
+    --since)
+      if [[ $# -lt 2 ]]; then
+        echo "Error: --since requires a git ref argument" >&2
+        exit 1
+      fi
+      SINCE_REF="$2"
+      shift 2
+      ;;
+    *)
+      echo "Usage: $0 [--all] [--since <git-ref>]" >&2
+      exit 1
+      ;;
+  esac
+done
+
+CHANGED_FILES=""
+USE_DIFF=false
+if [[ "$FORCE_ALL" != "true" && -n "$SINCE_REF" && "$SINCE_REF" != "0000000000000000000000000000000000000000" ]]; then
+  if git cat-file -e "${SINCE_REF}^{commit}" 2>/dev/null; then
+    CHANGED_FILES="$(git diff --name-only "${SINCE_REF}..HEAD")"
+    USE_DIFF=true
+  else
+    echo "Warning: ref '${SINCE_REF}' not found; checking default hashes" >&2
+  fi
 fi
+
+diff_matches() {
+  local pattern="$1"
+  [[ "$USE_DIFF" == "true" ]] && printf '%s\n' "$CHANGED_FILES" | grep -Eq "$pattern"
+}
+
+should_check() {
+  local pattern="$1"
+  if [[ "$FORCE_ALL" == "true" || "$USE_DIFF" != "true" ]]; then
+    return 0
+  fi
+  diff_matches "$pattern"
+}
 
 update_fod_hash() {
   local file="$1"
@@ -79,19 +122,31 @@ sync_version_from_dockerfile() {
   return 1
 }
 
-echo "==> Checking pnpmDeps hash (nix/package.nix)"
-update_fod_hash "nix/package.nix" "hash" "aiostreams.pnpmDeps"
+if should_check '^(pnpm-lock\.yaml|pnpm-workspace\.yaml|package\.json|packages/[^/]+/package\.json|patches/.*|nix/package\.nix|flake\.nix|flake\.lock)$'; then
+  echo "==> Checking pnpmDeps hash (nix/package.nix)"
+  update_fod_hash "nix/package.nix" "hash" "aiostreams.pnpmDeps"
+else
+  echo "==> Skipping pnpmDeps hash (no relevant files changed)"
+fi
 
-echo "==> Checking desktop cargoHash (nix/desktop.nix)"
-update_fod_hash "nix/desktop.nix" "cargoHash" "aiostreams-desktop.cargoDeps"
+if should_check '^(packages/desktop/Cargo\.lock|packages/desktop/(.*/)?Cargo\.toml|nix/desktop\.nix|flake\.nix|flake\.lock)$'; then
+  echo "==> Checking desktop cargoHash (nix/desktop.nix)"
+  update_fod_hash "nix/desktop.nix" "cargoHash" "aiostreams-desktop.cargoDeps"
+else
+  echo "==> Skipping desktop cargoHash (no relevant files changed)"
+fi
 
-if sync_version_from_dockerfile "ENGINE_VERSION" "nix/engine.nix" || [[ "$FORCE_ALL" == "true" ]]; then
+if sync_version_from_dockerfile "ENGINE_VERSION" "nix/engine.nix" \
+  || [[ "$FORCE_ALL" == "true" ]] \
+  || diff_matches '^(nix/engine\.nix|flake\.nix|flake\.lock)$'; then
   echo "==> Updating aiostreams-engine hashes (nix/engine.nix)"
   update_fod_hash "nix/engine.nix" "hash" "aiostreams-engine.src"
   update_fod_hash "nix/engine.nix" "cargoHash" "aiostreams-engine.cargoDeps"
 fi
 
-if sync_version_from_dockerfile "IMPERSONATE_VERSION" "nix/impersonate.nix" || [[ "$FORCE_ALL" == "true" ]]; then
+if sync_version_from_dockerfile "IMPERSONATE_VERSION" "nix/impersonate.nix" \
+  || [[ "$FORCE_ALL" == "true" ]] \
+  || diff_matches '^(nix/impersonate\.nix|flake\.nix|flake\.lock)$'; then
   echo "==> Updating impersonate hashes (nix/impersonate.nix)"
   update_fod_hash "nix/impersonate.nix" "hash" "impersonate.src"
   update_fod_hash "nix/impersonate.nix" "vendorHash" "impersonate.goModules"
