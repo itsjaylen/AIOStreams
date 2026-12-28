@@ -96,7 +96,7 @@ let
     inherit version;
     src = desktopSrc;
 
-    cargoHash = "sha256-F8hhLfVhjMfVfDdCM+LN56IHWsvOFh29wHajZf+k/vE=";
+    cargoHash = "sha256-+YN6pxeAB1m5IVy1wbzsgVRe609nL1nDwlHnG+mtrgo=";
 
     cargoBuildFlags = [
       "-p"
