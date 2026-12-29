@@ -45,6 +45,21 @@ let
     }
   );
 
+  pnpmSrc = fs.toSource {
+    root = ../.;
+    fileset = fs.unions [
+      ../package.json
+      ../pnpm-workspace.yaml
+      ../pnpm-lock.yaml
+      (fs.maybeMissing ../patches)
+      ../packages/core/package.json
+      ../packages/server/package.json
+      ../packages/frontend/package.json
+      ../packages/ui/package.json
+      ../packages/web/package.json
+    ];
+  };
+
   src = fs.toSource {
     root = ../.;
     fileset = fs.unions [
@@ -77,7 +92,8 @@ stdenv.mkDerivation (finalAttrs: {
   inherit src;
 
   pnpmDeps = fetchPnpmDeps {
-    inherit (finalAttrs) pname version src;
+    inherit (finalAttrs) pname;
+    src = pnpmSrc;
     inherit pnpm;
     fetcherVersion = 5;
     hash = "sha256-CcMobOncs4Km/VIZrs+CRXrZ/pITZnrGsoIu1CEgPEc=";
